@@ -75,7 +75,7 @@ Writing templates:
 
 ## Errors, retries and idempotency
 
-Retry only with the same `Idempotency-Key`, so a retry never sends a second email. Notify Flow already makes up to 3 SMTP attempts before it answers (with [async sending](web-app-integration-async.md), up to 5 over about 50 minutes).
+Retry with the same `Idempotency-Key`, so a retry never sends a second email. The one exception is `502 smtp_failed`: that key stays `failed`, so a new attempt needs a new key (see the table). Notify Flow already makes up to 3 SMTP attempts before it answers (with [async sending](web-app-integration-async.md), up to 5 over about 50 minutes).
 
 | Outcome | Retry? | How |
 | --- | --- | --- |

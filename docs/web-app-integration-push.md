@@ -8,7 +8,7 @@ Push shows a notification on a user's phone or computer even when your app is cl
 
 A notification never carries user-written text. Notify Flow renders a built-in template from a few short variables (the sender's name, the app name), so the user taps it and reads the message in your app.
 
-Only the browser code below runs in your frontend. The frontend still never calls Notify Flow: it talks to your own backend, which calls `/v1/push/*` with the API key.
+The steps below mix browser and backend code, and each snippet says which side it runs on. Only your backend calls Notify Flow: the browser code talks to your backend, which calls `/v1/push/*` with the API key.
 
 ## Requirements
 

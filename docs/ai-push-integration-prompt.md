@@ -2,7 +2,7 @@
 
 <!-- Maintainers: the "API contract" below copies docs/api-reference-push.md on purpose (the prompt must be self-contained); update both together. -->
 
-Paste the prompt below into a coding agent (Claude Code, Codex, Antigravity…) opened on your app's repository. It wires **only Web Push**, from the browser subscription to the service worker and the backend calls, and leaves email out entirely: for email, use the [AI integration prompt](ai-integration-prompt.md). There is no shared instance: each person deploys their own notify-flow, in their own Cloudflare account, and the agent connects your app to that one. You only do the interactive steps (Cloudflare login, secrets, API key, VAPID private key), so credentials never end up in the conversation. For the manual route, see the [Web Push guide](web-app-integration-push.md).
+Paste the prompt below into a coding agent (Claude Code, Codex, Antigravity…) opened on your app's repository. It wires **only Web Push**, from the browser subscription to the service worker and the backend calls, and leaves email out entirely: for email, use the [AI integration prompt](ai-integration-prompt.md). There is no shared instance: each person deploys their own Notify Flow, in their own Cloudflare account, and the agent connects your app to that one. You only do the interactive steps (Cloudflare login, secrets, API key, VAPID private key), so credentials never end up in the conversation. For the manual route, see the [Web Push guide](web-app-integration-push.md).
 
 ````markdown
 # Integrate notify-flow Web Push into my app

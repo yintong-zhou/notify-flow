@@ -2,7 +2,7 @@
 
 <!-- Maintainers: the "What notify-flow offers" section copies docs/api-reference*.md on purpose (the prompt must be self-contained); update both together. -->
 
-Already sending through notify-flow? Paste the prompt below into a coding agent opened on your app's repository. It builds an admin page in your app with a dashboard, the delivery history, template editing with a preview, a connection check, and read-only views of the configuration and API key. The statistics come from a send log that the agent adds to your own database, so you can group them by whatever your app has: gyms, stores, tenants. Nothing changes on notify-flow. If you haven't integrated it yet, start with the [AI integration prompt](ai-integration-prompt.md).
+Already sending through Notify Flow? Paste the prompt below into a coding agent opened on your app's repository. It builds an admin page in your app with a dashboard, the delivery history, template editing with a preview, a connection check, and read-only views of the configuration and API key. The statistics come from a send log that the agent adds to your own database, so you can group them by whatever your app has: gyms, stores, tenants. Nothing changes on Notify Flow. If you haven't integrated it yet, start with the [AI integration prompt](ai-integration-prompt.md).
 
 ````markdown
 # Add a notify-flow management page to my app

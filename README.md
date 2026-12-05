@@ -1,9 +1,9 @@
 # Notify Flow
 
-A self-hosted transactional email service for Cloudflare Workers. Your backends call one authenticated REST API, and notify-flow renders the email from a template and sends it over plain SMTP to Gmail, Microsoft 365 or any other SMTP server. It does not depend on Resend, SendGrid, Mailgun or similar platforms. It can also send Web Push notifications to your users' phones and computers, opt-in per client.
+A self-hosted transactional email service for Cloudflare Workers. Your backends call one authenticated REST API, and Notify Flow renders the email from a template and sends it over plain SMTP to Gmail, Microsoft 365 or any other SMTP server. It does not depend on Resend, SendGrid, Mailgun or similar platforms. It can also send Web Push notifications to your users' phones and computers, opt-in per client.
 
 > [!IMPORTANT]
-> **There is no shared public instance.** Each person or team deploys their own notify-flow, in their own Cloudflare account, with their own D1 database, queue and SMTP mailbox, and connects their own apps to it. The author's deployment is private and is not offered as a service: don't point your apps at it. The [AI integration prompt](docs/ai-integration-prompt.md) walks you through your own deploy and the integration into your site.
+> **There is no shared public instance.** Each person or team deploys their own Notify Flow, in their own Cloudflare account, with their own D1 database, queue and SMTP mailbox, and connects their own apps to it. The author's deployment is private and is not offered as a service: don't point your apps at it. The [AI integration prompt](docs/ai-integration-prompt.md) walks you through your own deploy and the integration into your site.
 
 > [!NOTE]
 > The MVP is implemented: emails are sent by template name or by event, synchronously or asynchronously through Cloudflare Queues, and data lives in Cloudflare D1. The [Roadmap](#roadmap) lists what comes next.
@@ -14,12 +14,12 @@ A self-hosted transactional email service for Cloudflare Workers. Your backends 
 ## Why
 
 <!-- #region why -->
-Every app ends up sending the same emails: welcome, email verification, password reset, login alerts. notify-flow keeps those emails in one place:
+Every app ends up sending the same emails: welcome, email verification, password reset, login alerts. Notify Flow sends them all from one place:
 
 - **One integration.** Apps call a REST endpoint instead of each embedding its own SMTP logic and credentials.
-- **Templates, not raw HTML.** Callers pick a template and pass variables. They can't send an arbitrary subject or body, which closes off spam and impersonation.
+- **Templates, not raw HTML.** Callers pick a template and pass variables. They can't send an arbitrary subject or body, so nobody can use the service for spam or impersonation.
 - **Your own templates.** Each client can register its own templates, or override the built-in ones, in `it`, `en`, `pt-BR` and `zh-CN` (the `LOCALES` var narrows the list per deployment).
-- **Any SMTP provider.** Gmail and Microsoft 365 are configuration presets on top of a generic SMTP client, not hard dependencies.
+- **Any SMTP provider.** Gmail and Microsoft 365 are just presets for a generic SMTP client, so any other SMTP server works too.
 <!-- #endregion why -->
 
 ## How it works
@@ -36,13 +36,13 @@ Frontend ──► Your backend ──► notify-flow (Worker) ──► SMTP se
                  └─ owns auth logic (tokens, reset URLs, user checks)
 ```
 
-notify-flow only delivers mail. Security logic such as generating reset tokens stays in your backend.
+Notify Flow only delivers mail. Security logic such as generating reset tokens stays in your backend.
 <!-- #endregion how-it-works -->
 
 ## Getting started
 
 <!-- #region getting-started -->
-You need Node.js 20+ and your own Cloudflare account ([sign up](https://dash.cloudflare.com/sign-up)): every deployment is independent, so the commands below create the Worker, database and queue in your account.
+You need Node.js 20+ and your own Cloudflare account ([sign up](https://dash.cloudflare.com/sign-up)). Each deployment is independent: the commands below create the Worker, database and queue in your account.
 
 ```bash
 npm install
@@ -77,13 +77,13 @@ npm run typecheck                        # regenerates worker types, then tsc
 
 A web app sends email through **your own deployment** (see [Getting started](#getting-started)) in three steps:
 
-1. **Get an API key.** In your notify-flow folder, run `npm run client:create -- <app-name> --remote` once per app, then store the key and your Worker's URL as secrets in the app's backend.
-2. **Call the API from the backend.** Send `POST /v1/email/send` with a template, a recipient and the template's variables, or `POST /v1/notifications` with an event instead of a template. The frontend never calls notify-flow.
+1. **Get an API key.** In your `notify-flow` folder, run `npm run client:create -- <app-name> --remote` once per app, then store the key and your Worker's URL as secrets in the app's backend.
+2. **Call the API from the backend.** Send `POST /v1/email/send` with a template, a recipient and the template's variables, or `POST /v1/notifications` with an event instead of a template. The frontend never calls Notify Flow.
 3. **Handle the result.** Retry network errors, `429` and `500` with the same `Idempotency-Key`. Treat `4xx` as integration bugs.
 
 The **[web app integration guide](docs/web-app-integration.md)** covers the details: architecture, Node.js and Python clients, password reset and sign-up flows, custom templates, retry rules, [asynchronous sending](docs/web-app-integration-async.md) and a production checklist.
 
-**Web Push** is optional and opt-in per client: notify-flow can also notify a user's phone or computer while your app is closed, with a title and a short body from a built-in template, never user-written text. The operator sets the VAPID keys once and switches push on per client ([setup](docs/admin-dashboard.md#web-push)). Your backend then registers each device and calls `POST /v1/push/send`. The [Web Push guide](docs/web-app-integration-push.md) has the browser, service worker and backend code.
+**Web Push** is optional and opt-in per client: Notify Flow can also notify a user's phone or computer while your app is closed, with a title and a short body from a built-in template, never user-written text. The operator sets the VAPID keys once and switches push on per client ([setup](docs/admin-dashboard.md#web-push)). Your backend then registers each device and calls `POST /v1/push/send`. The [Web Push guide](docs/web-app-integration-push.md) has the browser, service worker and backend code.
 
 ## Admin dashboard
 
@@ -120,7 +120,7 @@ The **[API Reference](docs/api-reference.md)** documents every endpoint, field r
 ## SMTP configuration
 
 <!-- #region smtp-configuration -->
-Credentials are stored as [Cloudflare Secrets](https://developers.cloudflare.com/workers/configuration/secrets/), never in the repository or in code.
+Store credentials as [Cloudflare Secrets](https://developers.cloudflare.com/workers/configuration/secrets/), never in the repository or in code.
 
 | Name | Where | Value |
 |---|---|---|
@@ -137,7 +137,7 @@ Credentials are stored as [Cloudflare Secrets](https://developers.cloudflare.com
 | `generic` | set `SMTP_HOST` | `587` with STARTTLS, AUTH PLAIN |
 
 > [!WARNING]
-> Microsoft 365 requires SMTP AUTH to be enabled on the sending mailbox, and Security Defaults block it. Microsoft is also retiring basic authentication for SMTP AUTH. If you use this preset, plan for OAuth2 (XOAUTH2 is on the roadmap).
+> Microsoft 365 needs SMTP AUTH enabled on the sending mailbox, and Security Defaults block it. Microsoft is also retiring basic authentication for SMTP AUTH, so if you use this preset, plan a move to OAuth2 (XOAUTH2 is on the roadmap).
 <!-- #endregion smtp-configuration -->
 
 ## Security

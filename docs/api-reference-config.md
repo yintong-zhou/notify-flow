@@ -37,7 +37,7 @@ Creates or replaces a mapping. Use it to point a built-in event to your own temp
 
 **Response:** `200 {"event":"auth.password_reset","template":"my-reset","builtin":false}`
 
-**Errors:** `400 validation_error`; `404 template_not_found` when the template doesn't exist, so a typo surfaces now rather than on the first send.
+**Errors:** `400 validation_error`; `404 template_not_found` when the template doesn't exist, so you catch a typo here rather than on the first send.
 
 ```bash
 curl -X PUT "$NOTIFY_FLOW_URL/v1/events/auth.password_reset" \
@@ -86,8 +86,8 @@ Creates or replaces your template. A name that matches a built-in overrides it f
 | `text` | yes | A string of at most 50 KB |
 | `variables` | yes | An array of names matching `^[a-zA-Z0-9_]{1,64}$`. Duplicates are removed |
 
-- **Placeholders:** written `{{name}}` in `subject`, `html` and `text`. Each one must be listed in `variables`, otherwise `400 validation_error` ("undeclared placeholders: …").
-- **Escaping:** values are HTML-escaped in `html`, and line breaks are stripped from `subject`.
+- **Placeholders:** write them as `{{name}}` in `subject`, `html` and `text`. Each one must be listed in `variables`, otherwise `400 validation_error` ("undeclared placeholders: …").
+- **Escaping:** the service HTML-escapes values in `html` and strips line breaks from values in `subject`.
 - **Response:** `200` with the stored template and `"builtin": false`.
 
 ```bash

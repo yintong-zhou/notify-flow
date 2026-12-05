@@ -4,7 +4,7 @@ Part of the [API Reference](api-reference.md), which covers authentication, [ide
 
 ## POST /v1/email/send
 
-Sends an email from a template, now or (with `Prefer: respond-async`) through the queue.
+Sends an email from a template, either immediately or, with `Prefer: respond-async`, through the queue.
 
 **Headers:** `Authorization` or `X-API-Key`, `Content-Type: application/json`, `Idempotency-Key` (recommended), `Prefer: respond-async` (optional).
 
@@ -68,7 +68,7 @@ Returns the status of one of your deliveries.
 `status` and `error_code` are listed in [Delivery statuses](api-reference.md#delivery-statuses).
 
 - **Unknown ids:** an unknown id, or one that belongs to another client, answers `404 not_found` ("Email not found").
-- **Stuck sends:** a delivery that has been `processing` for more than 5 minutes is returned, and stored, as `failed` with `error_code: "abandoned"`.
+- **Stuck sends:** a delivery that has been `processing` for more than 5 minutes is stored and returned as `failed` with `error_code: "abandoned"`.
 - **Polling:** every call counts against the per-client rate limit.
 
 ```bash

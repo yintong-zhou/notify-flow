@@ -1,10 +1,10 @@
 # API Reference
 
-The full contract of the notify-flow REST API. For a guided walkthrough with code samples, see the [integration guide](web-app-integration.md). Endpoints: [sending](api-reference-email.md), [events, templates and health](api-reference-config.md), and the opt-in [Web Push](api-reference-push.md).
+This page is the full contract of the Notify Flow REST API. For a guided walkthrough with code samples, see the [integration guide](web-app-integration.md). Endpoints: [sending](api-reference-email.md), [events, templates and health](api-reference-config.md), and the opt-in [Web Push](api-reference-push.md).
 
 ## Base URL
 
-The URL of the Worker you deployed in your own Cloudflare account, for example `https://notify-flow.<account>.workers.dev`. There is no shared public instance: each person or team runs their own ([Getting started](getting-started.md)). Every API route lives under `/v1/`; `/health` is the only route outside it.
+The base URL is the URL of the Worker you deployed in your own Cloudflare account, for example `https://notify-flow.<account>.workers.dev`. There is no shared public instance: each person or team runs their own ([Getting started](getting-started.md)). Every API route lives under `/v1/`; `/health` is the only route outside it.
 
 ## Authentication
 
@@ -25,7 +25,7 @@ or `X-API-Key: <API_KEY>`. When the `Authorization` header starts with `Bearer `
 
 ## Order of checks
 
-Every `/v1/*` request goes through these checks in order, and the first one that fails answers:
+Every `/v1/*` request goes through these checks in order. The first check that fails sends the response:
 
 1. Rate limit per IP (`429`)
 2. API key (`401`)
@@ -38,7 +38,7 @@ So a wrong method without a key answers `401`, not `405`. Paths outside `/v1/` o
 
 ## Request body
 
-`POST` and `PUT` bodies are a JSON object (`Content-Type: application/json`) of at most 256 KB.
+`POST` and `PUT` bodies must be a JSON object (`Content-Type: application/json`) of at most 256 KB.
 
 | Case | Answer |
 |---|---|
@@ -57,7 +57,7 @@ Send `Idempotency-Key: <key>` on `POST /v1/email/send` and `POST /v1/notificatio
 - **Format:** 1 to 255 characters, checked before the body is read (`400 validation_error`).
 - **Scope:** per client, shared by both send endpoints: a key used on one replays its result on the other.
 - **Replay:** the same key returns the stored `{ "id", "status" }` without sending, with `200` (or `202` when async), even when `status` is `failed`. Replays are answered before the per-recipient limit.
-- **Checked first:** the request is validated, and the template and its variables are checked before the replay lookup. If the template was deleted or its variables changed since the first request, a retry answers that error (`404 template_not_found`, `400 invalid_variables`) instead of the stored result; a broken SMTP configuration answers `500 smtp_misconfigured`. Nothing is ever sent twice.
+- **Checked first:** the service validates the request and checks the template and its variables before it looks up the replay. If the template was deleted or its variables changed since the first request, a retry answers that error (`404 template_not_found`, `400 invalid_variables`) instead of the stored result; a broken SMTP configuration answers `500 smtp_misconfigured`. Nothing is ever sent twice.
 - **Interrupted send:** a replay of a delivery that has been `processing` for more than 5 minutes closes it as `failed` with `error_code: "abandoned"`. The email may have gone out anyway.
 - **No key:** every call sends an email.
 
@@ -66,7 +66,7 @@ Send `Idempotency-Key: <key>` on `POST /v1/email/send` and `POST /v1/notificatio
 Add `Prefer: respond-async` to a send. The preference name is case-insensitive, and the header may list other preferences too.
 
 - **Answer:** `202 {"id":"msg_…","status":"queued"}` with the header `Preference-Applied: respond-async`. Read the outcome with [`GET /v1/email/:id`](api-reference-email.md#get-v1-email-id).
-- **Attempts:** up to 5, the retries coming after 1, 5, 15 and 30 minutes.
+- **Attempts:** up to 5, with retries after 1, 5, 15 and 30 minutes.
 - **Size:** the variables must fit in a queue message: over 120 KB answers `413 payload_too_large`.
 - **Queue down:** `503 queue_unavailable`, with the delivery `id`. The delivery stays `queued`; retry later with the same `Idempotency-Key`.
 

@@ -1,10 +1,10 @@
-# Integrating notify-flow into a web app: flows and production
+# Integrating Notify Flow into a web app: flows and production
 
 Part 2 of the [web app integration guide](web-app-integration.md): common flows, custom templates, retries, security and the production checklist.
 
 ## Common flows
 
-Each event in your web app maps to a built-in template. The backend generates links and tokens before calling notify-flow.
+Each event in your web app maps to a built-in template. The backend generates links and tokens before calling Notify Flow.
 
 | Web app event | Template | Required variables | Suggested `Idempotency-Key` |
 | --- | --- | --- | --- |
@@ -37,14 +37,14 @@ app.post("/forgot-password", async (req, res) => {
 
 Four rules apply to every flow:
 
-- **Tokens:** generate and check tokens in your backend. notify-flow only receives the finished link.
+- **Tokens:** generate and check tokens in your backend. Notify Flow only receives the finished link.
 - **Variables:** always send `appName`: every built-in template uses it in the footer.
-- **Locale:** use the user's language (`it`, `en`, `pt-BR`, `zh-CN`). If you don't know it, `en` is used.
+- **Locale:** use the user's language (`it`, `en`, `pt-BR`, `zh-CN`). If you don't know it, Notify Flow uses `en`.
 - **Time:** format `time` in the user's time zone and language before sending it, e.g. `Oct 8, 2026, 2:32 PM`.
 
 ## Custom templates
 
-Each web app can register its own templates, or override built-in ones, one locale at a time. An app's templates are invisible to the other apps.
+Each web app can register its own templates, or override built-in ones, one locale at a time. Other apps can't see them.
 
 ```bash
 curl -X PUT "$NOTIFY_FLOW_URL/v1/templates/order-shipped/en" \
@@ -67,19 +67,19 @@ curl -X PUT "$NOTIFY_FLOW_URL/v1/templates/order-shipped/en" \
 
 Writing templates:
 
-- **Placeholders:** written as `{{variableName}}`, and each one must appear in the `variables` list, otherwise the `PUT` returns `400`.
-- **Safe values:** in `html`, values are always escaped, so a name like `<script>` is never executed. In the subject, line breaks are removed.
+- **Placeholders:** write them as `{{variableName}}`. Each one must appear in the `variables` list, or the `PUT` returns `400`.
+- **Safe values:** in `html`, values are always escaped, so a name like `<script>` is never executed. Line breaks are removed from the subject.
 - **Limits:** subject up to 255 characters on one line, `html` up to 100 KB, `text` up to 50 KB.
-- **Lookup order when sending:** your template in the requested locale, then the built-in one in that locale, then the same lookup in `en`. You can therefore override a single built-in template in a single locale.
-- **Fixed copy:** keep every unchanging word in the template, and use variables only for per-send data. Content passed in from outside raises the abuse risk if the key is ever stolen.
+- **Lookup order when sending:** your template in the requested locale, then the built-in one in that locale, then the same lookup in `en`. So you can override one built-in template in one locale.
+- **Fixed copy:** keep every unchanging word in the template, and use variables only for per-send data. If the key is ever stolen, whoever holds it controls every variable: the less text comes from variables, the less there is to abuse.
 
 ## Errors, retries and idempotency
 
-Retry only with the same `Idempotency-Key`: that way a retry never produces a second email. notify-flow already makes up to 3 SMTP attempts before it answers (with [async sending](web-app-integration-async.md), up to 5 over about 50 minutes).
+Retry only with the same `Idempotency-Key`, so a retry never sends a second email. Notify Flow already makes up to 3 SMTP attempts before it answers (with [async sending](web-app-integration-async.md), up to 5 over about 50 minutes).
 
 | Outcome | Retry? | How |
 | --- | --- | --- |
-| Timeout or network error reaching notify-flow | yes | Same `Idempotency-Key`, after a few seconds |
+| Timeout or network error reaching Notify Flow | yes | Same `Idempotency-Key`, after a few seconds |
 | `429 rate_limited` | yes, later | After at least a minute. The per-recipient limit spans one hour |
 | `500` | yes, later | Same key. If it keeps happening, tell the administrator |
 | `502 smtp_failed` | only if the user asks | With a **new** key: the old one returns `failed` again |
@@ -89,7 +89,7 @@ Retry only with the same `Idempotency-Key`: that way a retry never produces a se
 How idempotency works:
 
 - **Same key:** the same `Idempotency-Key` from the same app always returns the first result (`id` and `status`) without sending again, even once the per-recipient limit is reached.
-- **One key per action:** the key identifies the user's action, not the HTTP call. Two reset requests made by the user are two actions: two keys.
+- **One key per action:** the key identifies the user's action, not the HTTP call. If the user asks for a password reset twice, that is two actions, so use two keys.
 - **No key:** every call sends an email.
 - **Interrupted send:** if a request stays in `processing` for more than 5 minutes, a replay with the same key closes it as `failed`. In that case the email may have gone out anyway.
 
@@ -104,20 +104,20 @@ A failed send must not block the user's request: log the error and show the neut
 
 The API key lets whoever holds it send email in the service's name, so protect it like a password.
 
-- **Backend only:** the frontend never calls notify-flow. It calls an endpoint of your app (`/forgot-password`, `/register`), which decides whether a send is legitimate.
+- **Backend only:** the frontend never calls Notify Flow. It calls an endpoint of your app (`/forgot-password`, `/register`), which decides whether a send is legitimate.
 - **No send-on-demand:** don't expose endpoints like "send this email to this address". Every send comes from an action your backend has checked.
-- **Limits in your app too:** limit reset and sign-up attempts per IP and per account. notify-flow's limits are the last line of defence, not the first.
+- **Limits in your app too:** limit reset and sign-up attempts per IP and per account. Notify Flow's limits are the last line of defence, not the first.
 - **Short-lived, single-use tokens:** verification and reset links must expire (e.g. 30 minutes for a reset) and work only once.
-- **Clean logs:** never log the variables you send, especially `resetUrl` and `verifyUrl`, or the API key. The `id` returned by notify-flow is enough.
+- **Clean logs:** never log the variables you send, especially `resetUrl` and `verifyUrl`, or the API key. The `id` returned by Notify Flow is enough.
 - **Neutral answers:** for password reset and sign-up, always answer the same way whether or not the email exists.
-- **Rotation:** if the key may have been exposed, have it replaced at once. Each app has its own key, so the others are unaffected.
-- **Sender:** the sender address is the one configured in notify-flow. With Gmail it must match the sending account, or Gmail rewrites it.
+- **Rotation:** if the key may have been exposed, ask the administrator to replace it at once. Each app has its own key, so the others are unaffected.
+- **Sender:** the sender address is the one configured in Notify Flow. With Gmail it must match the sending account, or Gmail rewrites it.
 
 ## Production checklist
 
 - [ ] An API key dedicated to the app, stored as a backend secret
 - [ ] `NOTIFY_FLOW_URL` and `NOTIFY_FLOW_API_KEY` set in every environment (development, staging, production)
-- [ ] No calls to notify-flow from the frontend
+- [ ] No calls to Notify Flow from the frontend
 - [ ] An `Idempotency-Key` on every send, unique per user action
 - [ ] An HTTP client timeout of at least 30 seconds
 - [ ] `400`, `401` and `404` errors logged as integration bugs

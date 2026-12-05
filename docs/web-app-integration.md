@@ -1,12 +1,12 @@
-# Integrating notify-flow into a web app
+# Integrating Notify Flow into a web app
 
-This guide shows how a web app's backend sends transactional emails through notify-flow. To set up and deploy the service itself, see [Getting started](getting-started.md). Part 2 covers [flows, templates, retries and production](web-app-integration-flows.md).
+This guide shows how your web app's backend sends transactional emails through Notify Flow. To set up and deploy the service itself, see [Getting started](getting-started.md). Part 2 covers [flows, templates, retries and production](web-app-integration-flows.md).
 
 ## Overview
 
-To send a transactional email, your web app's backend makes one HTTP call to notify-flow, with a template name (or an [event](web-app-integration-events.md)) and its variables. notify-flow does the rest and returns a delivery id.
+To send a transactional email, your web app's backend makes one HTTP call to Notify Flow, with a template name (or an [event](web-app-integration-events.md)) and its variables. Notify Flow does the rest and returns a delivery id.
 
-| notify-flow handles | Your web app handles |
+| Notify Flow handles | Your web app handles |
 | --- | --- |
 | Authenticating your app with its API key | Deciding when to send (sign-up, password reset, login…) |
 | Picking the template and locale, rendering subject, HTML and text | Generating tokens and links (verification, reset) and checking them |
@@ -14,11 +14,11 @@ To send a transactional email, your web app's backend makes one HTTP call to not
 | Rate limiting and idempotency | Handling the result of the call (errors, retries) |
 | Logging the delivery outcome | Showing the user a neutral message |
 
-notify-flow only delivers email: it doesn't know your users and doesn't handle passwords or tokens.
+Notify Flow only delivers email: it doesn't know your users and doesn't handle passwords or tokens.
 
 ## Prerequisites
 
-notify-flow is self-hosted: there is no shared instance. You first deploy your own copy in your own Cloudflare account ([Getting started](getting-started.md)), and your web apps talk only to that deployment, never to someone else's (the author's included). In this guide, "the administrator" is whoever runs your deployment: usually you.
+Notify Flow is self-hosted: there is no shared instance. Deploy your own copy in your own Cloudflare account first ([Getting started](getting-started.md)). Your web apps talk only to that deployment, never to someone else's (the author's included). In this guide, "the administrator" is whoever runs your deployment: usually you.
 
 Your deployment gives each web app a URL and its own API key. Both go in the web app's backend, never in the frontend.
 
@@ -30,13 +30,13 @@ Your deployment gives each web app a URL and its own API key. Both go in the web
 
 The administrator creates the key with `npm run client:create -- <app-name> --remote`. Use one key per web app: you can revoke one without touching the others, and each app gets its own templates and limits.
 
-Each app can also have its own sender display name (the name in the From header), set by the administrator with `--from-name "<name>"` on that command or later in the [admin dashboard](admin-dashboard.md#clients); without one, emails use `SMTP_FROM_NAME`. Your backend sends nothing extra. The sender address is the deployment's `SMTP_FROM_EMAIL` for every app: a separate address per app needs an SMTP provider and domain that allow it (Gmail rewrites any other address).
+Each app can also have its own sender display name (the name in the From header). The administrator sets it with `--from-name "<name>"` on that command, or later in the [admin dashboard](admin-dashboard.md#clients). Without one, emails use `SMTP_FROM_NAME`. Your backend sends nothing extra. The sender address is the same for every app: the deployment's `SMTP_FROM_EMAIL`. A separate address per app needs an SMTP provider and domain that allow it (Gmail rewrites any other address).
 
 If the key ends up in the frontend, in a repository or in a chat, treat it as compromised: ask the administrator to create a new one and delete the old one.
 
 ## Architecture
 
-The frontend never talks to notify-flow. It asks your app's backend for an action, and the backend calls notify-flow with the API key.
+The frontend never talks to Notify Flow. It asks your app's backend for an action, and the backend calls Notify Flow with the API key.
 
 ```text
 ┌──────────────────────────────────────────────────────────┐
@@ -71,7 +71,7 @@ The frontend never talks to notify-flow. It asks your app's backend for an actio
 └──────────────────────────────────────────────────────────┘
 ```
 
-The backend box is the part you build. Everything below it is handled by notify-flow.
+You build the backend box. Notify Flow handles everything below it.
 
 ## Sending an email
 
@@ -102,7 +102,7 @@ For asynchronous sending (`202 Accepted`, `GET /v1/email/:id`), see [Asynchronou
 
 ## Backend code examples
 
-All you need is one function that makes the `POST` and turns errors into exceptions. No library required: `fetch` in Node 18+, `requests` in Python.
+You need one function that makes the `POST` and turns errors into exceptions. No library is required: `fetch` in Node 18+, `requests` in Python.
 
 Node.js / TypeScript:
 
@@ -163,7 +163,7 @@ def send_email(template, to, variables, locale="en", idempotency_key=None):
     return body
 ```
 
-The 30-second timeout is there because notify-flow retries transient SMTP errors before answering, so a slow response is normal.
+Use a 30-second timeout: Notify Flow retries transient SMTP errors before it answers, so a slow response is normal.
 
 ## Next
 

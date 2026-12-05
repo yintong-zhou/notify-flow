@@ -1,14 +1,14 @@
-# Integrating notify-flow — Web Push
+# Integrating Notify Flow — Web Push
 
 Part of the [web app integration guide](web-app-integration.md). Contract: [Web Push API reference](api-reference-push.md). To let a coding agent do it, paste the [AI Web Push prompt](ai-push-integration-prompt.md).
 
 ## When to use it
 
-Push shows a notification on a user's phone or computer even when your app is closed, for example "You received a notification from Marco". It is opt-in: enable it for your client on your own notify-flow deployment ([setup](admin-dashboard.md#web-push)).
+Push shows a notification on a user's phone or computer even when your app is closed, for example "You received a notification from Marco". It is opt-in: enable it for your client on your own Notify Flow deployment ([setup](admin-dashboard.md#web-push)).
 
-A notification never carries user-written text. notify-flow renders a built-in template from a few short variables (the sender's name, the app name), so the user taps it and reads the message in your app.
+A notification never carries user-written text. Notify Flow renders a built-in template from a few short variables (the sender's name, the app name), so the user taps it and reads the message in your app.
 
-Only the browser code below runs in your frontend. The frontend still never calls notify-flow: it talks to your own backend, which calls `/v1/push/*` with the API key.
+Only the browser code below runs in your frontend. The frontend still never calls Notify Flow: it talks to your own backend, which calls `/v1/push/*` with the API key.
 
 ## Requirements
 
@@ -61,7 +61,7 @@ app.post("/api/push/subscribe", requireLogin, async (req, res) => {
 
 ## 2. On app start and after login
 
-Safari can revoke a subscription, and changing the keys invalidates all of them. When permission is already granted, check the subscription and register it again. Call this **only with a logged-in session**: on app start, and right after login (the backend answers `401` otherwise, and nothing would be registered). A current subscription is still sent to your backend: the upsert moves the endpoint to the logged-in user, so a device shared by two accounts always notifies the one who is signed in. A repeated registration is harmless.
+Safari can revoke a subscription, and changing the keys invalidates all of them. So when permission is already granted, check the subscription and register it again. Call this **only with a logged-in session**: on app start, and right after login. Without a session the backend answers `401` and nothing is registered. Send a current subscription to your backend too: the upsert moves the endpoint to the logged-in user, so a device shared by two accounts always notifies the one who is signed in. Registering twice is harmless.
 
 ```js
 async function ensureSubscribed() {
@@ -96,7 +96,7 @@ await fetch(`${process.env.NOTIFY_FLOW_URL}/v1/push/subscriptions`, {
 });
 ```
 
-`DELETE` by endpoint is scoped per client, not per user: your backend should only delete an endpoint that the session user registered (keep a record), or send `{"user_id": "…"}` to remove all of that user's devices (also on account deletion). These calls work even when push is switched off.
+`DELETE` by endpoint is scoped per client, not per user. So your backend should only delete an endpoint that the session user registered (keep a record). To remove all of a user's devices, send `{"user_id": "…"}` instead; do this on account deletion too. These calls work even when push is switched off.
 
 ## 4. The service worker
 
@@ -153,7 +153,7 @@ onMessage(message, recipient):
         Idempotency-Key = "msg:" + message.id
 ```
 
-Handle the answers like email: `404 no_subscriptions` means the user has no device (ignore it), `429` means drop the push (the earlier ones for that conversation are still on screen), and `502` or a network error is not worth blocking the message for.
+Handle the answers like email: `404 no_subscriptions` means the user has no device (ignore it), `429` means drop the push (the earlier ones for that conversation are still on screen), and a `502` or a network error should never block the message.
 
 ## 6. Page cleanup
 
@@ -168,4 +168,4 @@ async function clearNotifications(conversationId) {
 
 ## Changing the keys
 
-Do not rotate the VAPID keys unless they were compromised. Every browser then has to subscribe again: the start-up check in step 2 does it the next time each user opens the app.
+Do not rotate the VAPID keys unless they were compromised. If you do, every browser has to subscribe again: the start-up check in step 2 handles it the next time each user opens the app.

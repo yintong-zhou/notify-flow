@@ -10,7 +10,7 @@ A notification carries no user-written text. It is a title and a short body rend
 
 Every `/v1/push/*` route goes through the usual checks (per-IP limit, API key), then:
 
-- **Per-client limit:** `/v1/push/*` has its own limit, 600 per 60 s per client, so the push and email budgets of a client are separate. The per-IP limit of 600 per 60 s is shared with email: if one backend spends its whole push budget from one IP, its emails can still hit it, so raise the IP limit when your traffic needs it.
+- **Per-client limit:** `/v1/push/*` has its own limit, 600 per 60 s per client, so the push and email budgets of a client are separate. The per-IP limit of 600 per 60 s is shared with email: if one backend spends its whole push budget from one IP, its emails can then hit the per-IP limit, so raise the IP limit when your traffic needs it.
 - **`404 not_found` / `405 method_not_allowed`:** unknown routes and methods answer before the two checks below.
 - **`503 push_not_configured`:** `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` or `VAPID_SUBJECT` is empty.
 - **`403 push_disabled`:** push is not enabled for your client.
@@ -19,11 +19,11 @@ Every `/v1/push/*` route goes through the usual checks (per-IP limit, API key), 
 
 ## GET /v1/push/public-key
 
-`200 {"public_key": "<VAPID_PUBLIC_KEY>"}`. Hand it to your frontend as `applicationServerKey`.
+Returns `200 {"public_key": "<VAPID_PUBLIC_KEY>"}`. Hand it to your frontend as `applicationServerKey`.
 
 ## PUT /v1/push/subscriptions
 
-Registers one device of one user. Send the browser's `PushSubscription.toJSON()` (your backend forwards it, never the frontend).
+Registers one device of one user. Your backend, never the frontend, sends the browser's `PushSubscription.toJSON()`.
 
 ```bash
 curl -X PUT "$NOTIFY_FLOW_URL/v1/push/subscriptions" \
@@ -47,13 +47,13 @@ curl -X PUT "$NOTIFY_FLOW_URL/v1/push/subscriptions" \
 
 Supported push services: `fcm.googleapis.com` (Chrome, Opera, Samsung), `push.services.mozilla.com` (Firefox), `notify.windows.com` (Edge), `push.apple.com` (Safari). A host also matches when it ends with `.` plus one of these. `expirationTime` is ignored.
 
-**Behavior:** an upsert on your client and the endpoint, so a repeated call is harmless and moving an endpoint to another user is allowed. Only a user's 10 newest devices are kept. Response `204`.
+**Behavior:** the call upserts on your client and the endpoint, so repeating it is harmless and an endpoint can move to another user. Only a user's 10 newest devices are kept. Response `204`.
 
 **Errors:** `400 validation_error` or `unsupported_push_service`; `403 push_disabled`; `503 push_not_configured`.
 
 ## DELETE /v1/push/subscriptions
 
-The body has exactly one of two fields, otherwise `400 validation_error`:
+The body must contain exactly one of these two fields, otherwise `400 validation_error`:
 
 - `{"endpoint": "…"}`: one device, for example on logout;
 - `{"user_id": "…"}`: all of a user's devices, for example on account deletion.
@@ -96,7 +96,7 @@ The payload the device receives is `title` and `body`, plus `url` and `tag` when
 
 **Hourly limit:** `PUSH_LIMIT_PER_HOUR` (default 60) per client, user and conversation: the `tag`, or the `template` when there is no tag. Failed sends do not count. Over the limit: `429 rate_limited`. Drop that push: earlier ones for the conversation are still on screen.
 
-**Delivery:** each device gets its own request to its push service, in parallel. A transient failure (`429`, `5xx`, a network error or a 5 s timeout) is retried, up to 3 attempts 0.5 s and 1 s apart. A `404` or `410` means the device is gone, and its registration is deleted. Any other refusal fails that device but keeps its registration.
+**Delivery:** each device gets its own request to its push service, in parallel. A transient failure (`429`, `5xx`, a network error or a 5 s timeout) is retried, up to 3 attempts 0.5 s and 1 s apart. A `404` or `410` means the device is gone, and the service deletes its registration. Any other refusal fails that device but keeps its registration.
 
 **Responses:**
 

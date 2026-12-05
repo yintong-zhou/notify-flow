@@ -1,4 +1,4 @@
-# Integrating notify-flow — asynchronous sending
+# Integrating Notify Flow — asynchronous sending
 
 Part of the [web app integration guide](web-app-integration.md).
 
@@ -21,7 +21,7 @@ curl -X POST "$NOTIFY_FLOW_URL/v1/email/send" \
   -d '{"template":"welcome","to":"jane.doe@example.com","variables":{"appName":"Acme","name":"Jane"}}'
 ```
 
-Validation, the template check, idempotency and the per-recipient limit all run before the answer, exactly as in the synchronous call. A `400`, `404` or `429` therefore still arrives right away.
+Validation, the template check, idempotency and the per-recipient limit all run before the service answers, as in the synchronous call. So a `400`, `404` or `429` still comes back right away.
 
 ## Response
 
@@ -47,10 +47,10 @@ The meaning of every `status` and `error_code` is in [Delivery statuses](api-ref
 
 ## New errors
 
-Async adds two errors: `413 payload_too_large` when the variables are over 120 KB, the queue's limit (shorten them or send synchronously), and `503 queue_unavailable` when the message may not have reached the queue (retry later with the **same** `Idempotency-Key`: the service never sends it twice). See [Errors](api-reference.md#errors).
+Async adds two errors. `413 payload_too_large` means the variables are over 120 KB, the queue's limit: shorten them or send synchronously. `503 queue_unavailable` means the message may not have reached the queue: retry later with the **same** `Idempotency-Key` (the service never sends it twice). See [Errors](api-reference.md#errors).
 
 ## Good to know
 
-- **Templates:** the template is rendered when the email is sent. If you edit it in the meantime, the new version goes out.
+- **Templates:** Notify Flow renders the template when it sends the email. If you edit the template in the meantime, the new version goes out.
 - **Variables in transit:** they wait in the queue until the email is sent. Cloudflare encrypts them at rest and deletes them on delivery. They are never written to the delivery log.
 - **Mixing modes:** a synchronous call that reuses an async `Idempotency-Key` gets the stored result (`200`, for example `queued`) and sends nothing.

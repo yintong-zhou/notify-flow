@@ -1,15 +1,15 @@
 ---
 layout: home
 hero:
-  name: notify-flow
-  tagline: Self-hosted transactional email over plain SMTP, plus opt-in Web Push, for Cloudflare Workers
+  name: Notify Flow
+  tagline: Self-hosted transactional email over plain SMTP for Cloudflare Workers, with opt-in Web Push
   actions:
     - { theme: brand, text: Get started, link: /getting-started }
     - { theme: alt, text: API Reference, link: /api-reference }
     - { theme: alt, text: GitHub, link: https://github.com/yintong-zhou/notify-flow }
 ---
 
-## Why notify-flow
+## Why Notify Flow
 
 <!--@include: ../README.md#why-->
 
@@ -19,7 +19,7 @@ hero:
 
 ## Your own instance
 
-notify-flow is not a hosted service: there is no shared instance to sign up for. Each person or team deploys their own copy in their own Cloudflare account, with their own SMTP mailbox, and calls it from their own backends. [Getting started](/getting-started) covers the deploy, and the [AI integration prompt](/ai-integration-prompt) lets a coding agent do it with you. In the examples below, `NOTIFY_FLOW_URL` is the URL of your Worker.
+Notify Flow is not a hosted service, and there is no shared instance to sign up for. Each person or team deploys their own copy to their own Cloudflare account, connects their own SMTP mailbox, and calls it from their backends. [Getting started](/getting-started) walks through the deploy, or the [AI integration prompt](/ai-integration-prompt) lets a coding agent do it with you. In the examples below, `NOTIFY_FLOW_URL` is the URL of your Worker.
 
 ## Send your first email
 
@@ -36,7 +36,7 @@ The response is `{"id":"msg_…","status":"submitted"}`: the SMTP server accepte
 
 ## Notify a user's devices
 
-Web Push is opt-in. Once the operator has enabled it for your client and the user's browser is registered, one call reaches every device of that user, even with your app closed:
+Web Push is opt-in. Once the operator enables it for your client and the user's browser is registered, one call reaches all of that user's devices, even when your app is closed:
 
 ```bash
 curl -X POST "$NOTIFY_FLOW_URL/v1/push/send" \
@@ -47,4 +47,4 @@ curl -X POST "$NOTIFY_FLOW_URL/v1/push/send" \
         "variables": { "appName": "Acme", "sender": "Jane" } }'
 ```
 
-The response is `{"id":"psh_…","status":"submitted","devices":2}`: two devices' push services accepted it. The user sees "You received a notification from Jane", never user-written text. The [Web Push guide](/web-app-integration-push) covers the browser, service worker and backend code.
+The response is `{"id":"psh_…","status":"submitted","devices":2}`: two devices' push services accepted it. The user sees the built-in template's text, "You received a notification from Jane": a push never carries user-written text. The [Web Push guide](/web-app-integration-push) covers the browser, service worker and backend code.

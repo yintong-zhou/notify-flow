@@ -62,7 +62,7 @@ npx wrangler queues create notify-flow-emails  # once: the async send queue
 npx wrangler secret put SMTP_USERNAME    # repeat for SMTP_PASSWORD, SMTP_FROM_EMAIL, SMTP_FROM_NAME
 npx wrangler secret put ADMIN_SETUP_TOKEN  # long random string, used once to register the /admin account
 npm run deploy
-npm run client:create -- my-app --remote
+npm run client:create -- my-app --remote --from-name "My App"   # --from-name is optional
 ```
 
 For development:
@@ -128,7 +128,7 @@ Credentials are stored as [Cloudflare Secrets](https://developers.cloudflare.com
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY` | `vars`, optional | Override the preset (`SMTP_SECURITY` is `tls` or `starttls`) |
 | `SMTP_AUTH_TYPE` | `vars`, optional | `plain` or `login` (default: per preset) |
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | secret | SMTP account credentials |
-| `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME` | secret | Sender identity |
+| `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME` | secret | Sender address, shared by every client, and the default display name (a client can have its own name, see `--from-name`; a per-client address needs a provider and domain that allow it) |
 
 | Preset | Host | Port, security and auth |
 |---|---|---|

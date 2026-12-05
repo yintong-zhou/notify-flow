@@ -30,6 +30,8 @@ Your deployment gives each web app a URL and its own API key. Both go in the web
 
 The administrator creates the key with `npm run client:create -- <app-name> --remote`. Use one key per web app: you can revoke one without touching the others, and each app gets its own templates and limits.
 
+Each app can also have its own sender display name (the name in the From header), set by the administrator with `--from-name "<name>"` on that command or later in the [admin dashboard](admin-dashboard.md#clients); without one, emails use `SMTP_FROM_NAME`. Your backend sends nothing extra. The sender address is the deployment's `SMTP_FROM_EMAIL` for every app: a separate address per app needs an SMTP provider and domain that allow it (Gmail rewrites any other address).
+
 If the key ends up in the frontend, in a repository or in a chat, treat it as compromised: ask the administrator to create a new one and delete the old one.
 
 ## Architecture

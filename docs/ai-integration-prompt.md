@@ -136,5 +136,5 @@ Steps marked "Me:" are mine; you run all the others, in a folder OUTSIDE this re
    - A paid domain isn't required. If I use my own, remind me to set up SPF and DKIM with the provider, so emails don't land in spam.
 5. Me: `npx wrangler secret put SMTP_USERNAME`, then the same for `SMTP_PASSWORD`, `SMTP_FROM_EMAIL` and `SMTP_FROM_NAME`. With Gmail, `SMTP_FROM_EMAIL` must match `SMTP_USERNAME`.
 6. `npm run deploy`. Give me my Worker's URL, `https://notify-flow.<my-subdomain>.workers.dev`, and check that `GET /health` answers `{"status":"ok"}`.
-7. Me, in MY OWN terminal and not through you, because the key must not end up in the conversation: `npm run client:create -- <app-name> --remote`. I copy the key into my `.env` or secret manager. One key per app.
+7. Me, in MY OWN terminal and not through you, because the key must not end up in the conversation: `npm run client:create -- <app-name> --remote`, optionally with `--from-name "<App name>"` so this app's emails show its own sender name (the address stays `SMTP_FROM_EMAIL`). I copy the key into my `.env` or secret manager. One key per app.
 ````

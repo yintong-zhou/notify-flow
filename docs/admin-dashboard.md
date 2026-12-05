@@ -56,7 +56,9 @@ The **Database** section browses and changes the D1 database directly. Click a t
 
 ## Clients
 
-The **Clients** section lists every client with its id, creation date, how many push devices it has registered, and a **Push** switch.
+The **Clients** section lists every client with its id, creation date, how many push devices it has registered, a **Push** switch and its **From name**.
+
+- **From name:** the display name in the From header of this client's emails (1-64 characters, no control characters). Edit the field and leave it (or press Enter) to save; empty it to fall back to `SMTP_FROM_NAME`, shown as the placeholder. It applies to the next send, queued emails included. The From address stays `SMTP_FROM_EMAIL` for every client.
 
 - **Switch on:** the client can register devices and send push notifications ([Web Push](#web-push)). It needs the setup below, otherwise the switch is disabled and a hint links here (`409 push_not_configured` if you try anyway).
 - **Switch off:** keeps the registered devices. Registration and sending answer `403 push_disabled` until you switch it on again. Removing a user's devices (`DELETE /v1/push/subscriptions`) still works.

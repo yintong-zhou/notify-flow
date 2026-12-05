@@ -2,7 +2,7 @@ import { resolveSmtpConfig } from "../smtp/provider";
 import { SmtpError, type SendMailFn } from "../smtp/smtp-client";
 import { checkVariables, render, resolveTemplate } from "../templates/renderer";
 import { HttpError } from "../types";
-import { mailMessage, type QueuedEmail } from "./email-service";
+import { clientFromName, mailMessage, type QueuedEmail } from "./email-service";
 import { log } from "./logger";
 
 type Outcome = NonNullable<QueuedEmail["resume"]>["status"];
@@ -40,7 +40,8 @@ async function deliver(msg: Message<QueuedEmail>, env: Env, send: SendMailFn): P
     const config = resolveSmtpConfig(env);
     const template = await resolveTemplate(env.DB, job.clientId, job.template, job.locale);
     checkVariables(template, job.variables);
-    await send(config, mailMessage(config, job.id, job.to, render(template, job.variables)));
+    const fromName = await clientFromName(env.DB, job.clientId, config.fromName);
+    await send(config, mailMessage(config, job.id, job.to, render(template, job.variables), fromName));
   } catch (e) {
     const smtp = e instanceof SmtpError ? e : null;
     if (smtp?.transient && attempts < MAX_ATTEMPTS) {

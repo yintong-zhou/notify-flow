@@ -147,9 +147,18 @@ export async function reserveDelivery(
   return { id, config, template };
 }
 
-export function mailMessage(config: SmtpConfig, id: string, to: string, rendered: Rendered): MailMessage {
+/** The client's own From name, else the global SMTP_FROM_NAME (`||`: an empty column falls back too). */
+export const effectiveFromName = (clientName: string | null, globalName: string): string => clientName || globalName;
+
+/** Read at send time, so the queue consumer uses the client's current name. Only the name: the address never changes. */
+export async function clientFromName(db: D1Database, clientId: string, globalName: string): Promise<string> {
+  const name = await db.prepare("SELECT from_name FROM clients WHERE id = ?").bind(clientId).first<string | null>("from_name");
+  return effectiveFromName(name, globalName);
+}
+
+export function mailMessage(config: SmtpConfig, id: string, to: string, rendered: Rendered, fromName: string): MailMessage {
   const domain = config.from.slice(config.from.lastIndexOf("@") + 1);
-  return { from: config.from, fromName: config.fromName, to, messageId: `${id}@${domain}`, ...rendered };
+  return { from: config.from, fromName, to, messageId: `${id}@${domain}`, ...rendered };
 }
 
 export async function sendTemplatedEmail(
@@ -159,10 +168,12 @@ export async function sendTemplatedEmail(
   options: SendOptions,
   send: SendMailFn,
 ): Promise<SendResult> {
+  // Before the reservation: a failed read must not leave a `processing` row that later reads as maybe-sent.
+  const fromName = await clientFromName(env.DB, clientId, env.SMTP_FROM_NAME);
   const reserved = await reserveDelivery(env, clientId, request, options, "processing");
   if ("status" in reserved) return reserved;
   const { id, config, template } = reserved;
-  const message = mailMessage(config, id, request.to, render(template, request.variables));
+  const message = mailMessage(config, id, request.to, render(template, request.variables), fromName);
 
   for (let attempt = 1; ; attempt++) {
     try {

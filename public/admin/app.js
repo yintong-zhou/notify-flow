@@ -183,11 +183,27 @@ const loadLogs = pager("logs", "#log-search", "#logs", "#more-logs", "logs", (l)
 });
 
 async function loadClients() {
-  const { push_configured, clients } = await api("clients");
+  const { push_configured, default_from_name, clients } = await api("clients");
   $("#push-hint").hidden = push_configured;
   $("#clients tbody").replaceChildren(
     ...clients.map((c) => {
-      const tr = row([c.name, c.id, time(c.created_at), c.push_devices, ""]);
+      const tr = row([c.name, c.id, time(c.created_at), c.push_devices, "", ""]);
+      // Empty = the global SMTP_FROM_NAME, shown as the placeholder.
+      const from = el("input");
+      from.value = c.from_name ?? "";
+      from.placeholder = default_from_name;
+      from.maxLength = 64;
+      from.setAttribute("aria-label", `From name for ${c.name}`);
+      from.addEventListener("change", async () => {
+        try {
+          await api("client-from-name", { client_id: c.id, from_name: from.value.trim() || null });
+          await loadClients();
+        } catch (e) {
+          from.value = c.from_name ?? "";
+          showError(e);
+        }
+      });
+      tr.lastChild.append(from);
       const box = el("input");
       box.type = "checkbox";
       box.checked = c.push_enabled;
@@ -205,7 +221,7 @@ async function loadClients() {
           showError(e);
         }
       });
-      tr.lastChild.append(box);
+      tr.children[4].append(box);
       return tr;
     }),
   );

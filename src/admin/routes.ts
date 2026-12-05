@@ -1,5 +1,6 @@
 import { checkAdminLimit, checkIpLimit } from "../security/rate-limit";
 import { pushConfigured } from "../push/crypto";
+import { FROM_NAME_RULE, normalizeFromName } from "../security/from-name";
 import { EMAIL_RE, invalid, readJson } from "../security/validation";
 import { HttpError } from "../types";
 import { CLEARED_COOKIE, createSession, hashPassword, requireSession, sameSecret, sessionHash, verifyPassword } from "./auth";
@@ -129,13 +130,15 @@ async function runSql(req: Request, env: Env): Promise<Response> {
 
 async function clients(_req: Request, env: Env): Promise<Response> {
   const { results } = await env.DB.prepare(
-    `SELECT id, name, created_at, push_enabled,
+    `SELECT id, name, created_at, push_enabled, from_name,
        (SELECT COUNT(*) FROM push_subscriptions s WHERE s.client_id = clients.id) AS push_devices
      FROM clients ORDER BY name`,
-  ).all<{ id: string; name: string; created_at: number; push_enabled: number; push_devices: number }>();
+  ).all<{ id: string; name: string; created_at: number; push_enabled: number; push_devices: number; from_name: string | null }>();
   return Response.json({
     push_configured: pushConfigured(env),
-    clients: results.map((c) => ({ ...c, push_enabled: c.push_enabled === 1 })),
+    default_from_name: env.SMTP_FROM_NAME,
+    // A NULL from_name is left out (undefined), so the key appears only for clients that set one.
+    clients: results.map((c) => ({ ...c, push_enabled: c.push_enabled === 1, from_name: c.from_name ?? undefined })),
   });
 }
 
@@ -147,6 +150,21 @@ async function clientPush(req: Request, env: Env): Promise<Response> {
   if (typeof enabled !== "boolean") invalid("enabled must be a boolean");
   if (enabled && !pushConfigured(env)) throw new HttpError(409, "push_not_configured", "Web Push is not configured on this service");
   const { meta } = await env.DB.prepare("UPDATE clients SET push_enabled = ? WHERE id = ?").bind(enabled ? 1 : 0, client_id).run();
+  if (meta.changes === 0) throw new HttpError(404, "not_found", "Client not found");
+  return new Response(null, { status: 204 });
+}
+
+/** Sets the client's From display name; null or "" clears it back to the global SMTP_FROM_NAME. */
+async function clientFromName(req: Request, env: Env): Promise<Response> {
+  requireJson(req);
+  const { client_id, from_name } = await readJson(req);
+  if (typeof client_id !== "string" || !client_id || client_id.length > 128) invalid("client_id must be a client id");
+  let name: string | null = null;
+  if (from_name !== null && from_name !== "") {
+    name = normalizeFromName(from_name);
+    if (name === null) invalid(FROM_NAME_RULE);
+  }
+  const { meta } = await env.DB.prepare("UPDATE clients SET from_name = ? WHERE id = ?").bind(name, client_id).run();
   if (meta.changes === 0) throw new HttpError(404, "not_found", "Client not found");
   return new Response(null, { status: 204 });
 }
@@ -163,6 +181,7 @@ const ROUTES: Record<string, Record<string, Handler>> = {
   sql: { POST: withSession(runSql) },
   clients: { GET: withSession(clients) },
   "client-push": { POST: withSession(clientPush) },
+  "client-from-name": { POST: withSession(clientFromName) },
 };
 
 /** `/admin/api/<route>`: the dashboard's JSON API. A session cookie authenticates it, never an API key. */

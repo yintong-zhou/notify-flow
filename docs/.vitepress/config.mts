@@ -1,9 +1,18 @@
 import { defineConfig } from "vitepress";
 
 export default defineConfig({
-  title: "notify-flow",
+  title: "Notify Flow",
   description: "Self-hosted transactional email over plain SMTP, plus opt-in Web Push, for Cloudflare Workers",
   cleanUrls: true,
+  head: [
+    // Before first paint: hide what the theme's Motion animations will reveal (style.css). Skipped with reduced
+    // motion, and undone after 2.5 s if the theme script never ran, so the page can't stay blank.
+    [
+      "script",
+      {},
+      `if(!matchMedia("(prefers-reduced-motion: reduce)").matches){var d=document.documentElement;d.classList.add("nf-motion");setTimeout(function(){if(!window.__nfMotion)d.classList.remove("nf-motion")},2500)}`,
+    ],
+  ],
   srcExclude: ["superpowers/**", "handoff/**", "requirements/**"],
   markdown: {
     // Template placeholders like `{{name}}` in inline code must stay literal, not become Vue interpolations.
